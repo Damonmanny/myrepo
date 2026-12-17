@@ -72,6 +72,20 @@ The first implementation spike should evaluate **Pocket TTS through the communit
 - VocoLoco/OmniVoice: impressive browser voice-cloning implementation, but its documented cloning download is about 2.7 GB and its model weights are CC BY-NC; the non-commercial model restriction makes it unsuitable as an assumed general product dependency. Reference: https://github.com/Magkino/vocoloco_tts.
 - VoxShot/Chatterbox: useful browser implementation reference, but its current README marks Safari as unsupported, English-only, and reports a much slower WASM fallback. Reference: https://github.com/m96-chan/voxshot.
 
+
+### Pocket Voice source audit
+
+A source-level review of `hemanth/pocket-voice` confirms it is more than a marketing demo: the implementation decodes an uploaded reference in-browser, resamples to 24 kHz, passes PCM to an ONNX worker for voice encoding, and sends generation requests through that same local worker. Its iOS path uses a main-thread worker shim because the project reports memory constraints compiling WASM inside iOS Web Workers. The project README claims Mobile Safari compatibility; this is a candidate claim to verify on the actual target iPhone, not our own test result.
+
+Important changes required before adoption:
+- Replace its jsDelivr ONNX Runtime dependency and Hugging Face model URLs with pinned, audited static assets under our controlled same-origin/static-asset strategy. These are model/library file downloads, not inference APIs; inference must remain local.
+- Audit and remove its embedded silent MP3 audio-unlock sample so the application contains no MP3 generation or MP3 asset path.
+- Keep its MIT attribution and the Pocket TTS model's CC BY 4.0 attribution/terms.
+- Adapt the worker protocol to our locked-profile fingerprint, stable script chunk IDs, per-chunk retry and local project recovery.
+- Retain the upstream iOS main-thread/WASM memory strategy only after measuring actual device memory and responsiveness.
+
+Source audit references: https://github.com/hemanth/pocket-voice (MIT browser wrapper); https://github.com/kyutai-labs/pocket-tts and https://huggingface.co/kyutai/pocket-tts (CC BY 4.0 model family). The model's upstream project describes a 100M-parameter CPU-capable model and lists browser implementations as community ports; do not confuse the Python CPU runtime with browser inference.
+
 ### Required model spike before integration
 
 1. Test Pocket Voice on the actual target iPhone Safari, not only a desktop or mobile emulator.
