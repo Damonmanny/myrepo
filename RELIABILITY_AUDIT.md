@@ -31,7 +31,7 @@ The repair therefore has two responsibilities:
 - File import now validates a non-empty file and waits for actual decode plus original-file retention before replacing the active reference.
 - Cancelling replacement of a locked profile exits cleanly and reports that the existing profile was retained.
 - File reading and native audio decoding have explicit deadlines and actionable errors.
-- MOV failure now states plainly that the container/codec needs a local demuxer; selecting MOV is not represented as successful import.
+- MOV now attempts local Safari-native video playback and Web Audio capture; unsupported codecs, missing audio, silent tracks, timeouts and mobile memory limits produce explicit failures.
 - Mono PCM WAV conversion is asynchronous and yields between bounded processing blocks so the browser can repaint and the workflow monitor can update.
 - Fingerprinting and prepared-audio storage are awaited before a profile is committed.
 - Preparation success/failure receives a terminal status.
@@ -93,7 +93,33 @@ The inline JavaScript also passed a syntax compilation check. Isolated logic che
 ## Release status
 
 **Reliability feedback improvements:** source changes committed and statically checked.  
-**MOV import:** still blocked pending local demuxer integration.  
+**MOV import:** native Safari playback/audio capture implemented; physical iPhone codec verification pending.  
 **TTS production:** blocked — adapter/model missing.  
 **OGG/Opus export:** blocked — encoder missing.  
 **Physical iPhone Safari test:** not performed.  
+
+
+## MOV native extraction implementation (17 December 2026)
+
+The app now attempts local MOV audio extraction through Safari's native media stack instead of calling `decodeAudioData()` on the MOV container. A temporary inline video element is connected to a Web Audio graph; a zero-gain output prevents audible playback while a ScriptProcessor captures decoded audio samples. The resulting mono AudioBuffer re-enters the existing reference import pipeline. The `video.play()` call occurs synchronously inside the file-picker handler's call stack before the first await, preserving the iOS user-activation requirement. The element is kept in the viewport at 2×2 px because Safari may stop offscreen media. The selected original MOV remains retained after extraction.
+
+### Safety limits and failure handling
+
+- Maximum MOV file size: 120 MB.
+- Maximum MOV duration: 180 seconds.
+- Rejects a missing audio track when Safari exposes audioTracks metadata.
+- Rejects no captured samples and effectively silent output.
+- Rejects Safari media decode/playback failures and extraction timeout.
+- Always disconnects audio nodes, pauses/removes the video element, closes AudioContext and revokes the temporary object URL.
+- No upload, API, CDN, external demuxer, MP3 conversion or MP3 output is involved.
+
+### Isolated tests performed
+
+- JavaScript syntax compilation: passed.
+- Mocked successful stereo-to-mono capture: passed; sample values and output AudioBuffer metadata checked.
+- Missing audio track: rejected with the expected actionable error; resources cleaned up.
+- Silent track: rejected; resources cleaned up.
+- Over-limit duration: rejected; resources cleaned up.
+- Source check confirms MOV uses the native path directly and calls `video.play()` before the first await.
+
+**Not tested:** actual MOV codec playback on the user's physical iPhone Safari. The mock tests validate capture orchestration and failure handling, not Apple's hardware decoder or codec compatibility. Keep MOV compatibility labelled as awaiting device verification until the user retries the same screen-recording file.
