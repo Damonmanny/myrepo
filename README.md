@@ -122,3 +122,14 @@ Required adapter behaviour:
 5. Verify model asset hashes, licence/attribution notices, cache persistence, offline reload, Safari memory use and generation quality before declaring the engine production-ready.
 
 **Decision:** Pocket Voice remains the first feasibility candidate, not an integrated or verified engine. The 199 MB English bundle plus runtime/tokenizer footprint and its iOS main-thread workaround make physical iPhone testing a release gate. The current app must continue to block production until a real adapter reports model readiness and returns reference-conditioned audio. No desktop-only result may be described as iPhone verification.
+
+
+## Reliability audit and repair status (17 December 2026)
+
+A source-level reliability pass has been applied to `index.html`. The workflow now reports operation state and elapsed time for startup, reference import/preparation, script import/segmentation, per-section production, output preview/export, and project backup/restore. File decoding, IndexedDB startup, adapter loading, production sections, encoding, and backup reads have bounded waits with explicit failure states. Audio-to-WAV preparation yields between processing blocks so the iPhone UI can repaint instead of being blocked by one long synchronous loop. A replacement reference is not committed until decoding and original-file retention succeed. Editing script text invalidates stale prepared chunks; segmentation now requires a locked reference and non-empty text.
+
+**Important capability boundary:** MOV is still not reliably supported. The picker accepts MOV, but the current importer uses Safari's native `AudioContext.decodeAudioData()`; there is no local MOV/MP4 demuxer in the repository. The importer now reports this limitation explicitly instead of presenting the file as imported. Use an audio-only M4A or WAV until a same-origin browser-local demuxer is integrated and tested.
+
+**Production/export remain blocked by missing implementation files:** `engine/tts-engine.js` and `engine/opus-encoder.js` are referenced by the UI but do not exist. The `engine/` directory currently contains only `POCKET_VOICE_SPIKE.md`. Therefore the UI must not claim that speech generation or OGG/Opus export is operational. The local model and encoder integration remain separate engineering deliverables; do not add simulated output or a system-voice substitution.
+
+Physical iPhone Safari testing has not been performed from this source-editing environment. Source read-back and structural assertions are not a substitute for runtime verification. See [RELIABILITY_AUDIT.md](./RELIABILITY_AUDIT.md) for the before/after comparison, remaining blockers, and device acceptance checklist.
