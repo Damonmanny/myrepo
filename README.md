@@ -61,6 +61,28 @@ Join chunks in order; inspect duration, peak, clipping and loudness; apply expli
 - Project restore reproduces script, profile metadata, chunks and generated assets without a server.
 - All core flows are tested on physical iPhone Safari, not only desktop emulation.
 
+
+## Local model feasibility review (17 December 2026)
+
+The first implementation spike should evaluate **Pocket TTS through the community Pocket Voice ONNX/WebAssembly browser port**. Its project documentation explicitly claims an iOS Safari-compatible path, browser-only ONNX Runtime Web execution, reference-voice conditioning, and English/German/Italian/Portuguese/Spanish support. This is the best first candidate for a real-device feasibility test, not yet an approved production dependency. Verify upstream model terms (Kyutai Pocket TTS is CC BY 4.0), attribution, the exact ONNX export provenance, model size, and memory behaviour before integrating. References: https://github.com/hemanth/pocket-voice and https://huggingface.co/kyutai/pocket-tts (model card).
+
+**ZONOS3-Mini** is the quality/multilingual comparison candidate: its model weights are Apache 2.0, runtime MIT, it supports 43 languages and includes an in-browser WebGPU implementation. However, its published web build is about 4.5–5.3 GB; first-load backbone/decoder is around 1 GB and voice-cloning encoder/teacher assets add roughly 2.8 GB. This is a substantial iPhone download/storage/memory risk, so do not make it the default without physical-device measurements. References: https://github.com/Zyphra/ZONOS3-Mini and https://huggingface.co/blog/Zyphra/zonos3-mini.
+
+**Not selected as primary candidates yet:**
+- VocoLoco/OmniVoice: impressive browser voice-cloning implementation, but its documented cloning download is about 2.7 GB and its model weights are CC BY-NC; the non-commercial model restriction makes it unsuitable as an assumed general product dependency. Reference: https://github.com/Magkino/vocoloco_tts.
+- VoxShot/Chatterbox: useful browser implementation reference, but its current README marks Safari as unsupported, English-only, and reports a much slower WASM fallback. Reference: https://github.com/m96-chan/voxshot.
+
+### Required model spike before integration
+
+1. Test Pocket Voice on the actual target iPhone Safari, not only a desktop or mobile emulator.
+2. Measure initial model download, IndexedDB/Cache Storage footprint, peak memory, cold start, warm generation speed, thermal behaviour, background interruption and long-script stability.
+3. Verify real reference similarity and intelligibility using consented test recordings and repeatable evaluation prompts.
+4. Confirm the exact model weights and runtime licenses permit the intended use and retain required attribution.
+5. Confirm all model downloads are static asset transfers only; inference and user content remain on-device. Provide a user-visible model download/cache state and an offline-after-download mode.
+6. If Pocket Voice fails on iPhone, benchmark a smaller quantized Pocket TTS ONNX export or another local model before considering the larger ZONOS3-Mini option.
+
+Do not merge an engine as production-ready until these checks pass. Keep the engine adapter boundary so the UI does not become coupled to one model.
+
 ## Current implementation status
 
 The interface and local workflow are being built incrementally. A browser-only UI and local audio utilities do not by themselves constitute voice cloning. The local reference-conditioned TTS model and OGG/Opus encoder must be integrated and device-tested before the product can be called a complete TTS studio.
