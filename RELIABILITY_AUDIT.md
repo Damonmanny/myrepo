@@ -51,7 +51,7 @@ The repair therefore has two responsibilities:
 
 ## Before/after comparison
 
-Compared source commit `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with repaired source commit `dcb5edf0548c1312841422ab5c52efea9506c9c6`. GitHub reports ten commits ahead and no commits behind. The comparison includes `index.html`, `README.md`, and `RELIABILITY_AUDIT.md`.
+Compared the application source at baseline `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with repaired source commit `dcb5edf0548c1312841422ab5c52efea9506c9c6` (ten commits ahead, none behind). The final repository documentation commit is `5bf2389d33ae5e4489e35f7f0ce86e096cafdd72`; the full repository comparison is twelve commits ahead, none behind, and includes `index.html`, `README.md`, and `RELIABILITY_AUDIT.md`.
 
 ## Static verification performed
 
