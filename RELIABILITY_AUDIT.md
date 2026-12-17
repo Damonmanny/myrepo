@@ -9,6 +9,8 @@
 
 The product was being treated as if the four-stage workflow were implemented end to end, but the repository contains only the UI and early workflow plumbing. The actual local TTS engine and OGG/Opus encoder are absent. MOV is accepted by the picker but has no container demuxer. Those are capability gaps, not merely loading delays.
 
+The baseline audit found that MOV was selectable but had no audio-track extraction path. The current implementation now attempts Safari-native local video playback and Web Audio capture; actual codec compatibility still requires physical iPhone verification.
+
 The repair therefore has two responsibilities:
 1. Make implemented operations observable, bounded where possible, and recoverable rather than leaving indefinite busy states.
 2. Report missing capabilities as blocked, never as successful or silently simulated.
