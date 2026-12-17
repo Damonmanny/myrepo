@@ -111,3 +111,29 @@ The app now attempts local MOV audio extraction through Safari's native media st
 - Source check confirms MOV uses the native path directly and calls `video.play()` before the first await.
 
 **Not tested:** actual MOV codec playback on the user's physical iPhone Safari. The mock tests validate capture orchestration and failure handling, not Apple's hardware decoder or codec compatibility. Keep MOV compatibility labelled as awaiting device verification until the user retries the same screen-recording file.
+
+
+## Multi-container detection and MOV test-fixture diagnosis (17 December 2026)
+
+The user-provided screenshot showed `The MOV contains no audio track.` The test asset was inspected with the local `ffprobe` utility before changing the app. The actual file is a valid QuickTime MOV with two streams: H.264 video (640×360, 24 fps, 10 seconds) and AAC-LC mono audio (44.1 kHz, 10 seconds). This proves the error was not an absent audio stream in the supplied fixture.
+
+Root cause: the importer treated `video.audioTracks.length === 0` as authoritative. That property is not a reliable cross-browser/iOS Safari test for whether a container contains audio. It caused a false negative before any audio samples could be captured. The check has been removed. The importer now judges audio presence by actual captured PCM sample count and signal energy, so a genuinely silent or video-only file still fails without trusting the metadata property.
+
+### Multi-format changes
+
+- Added lightweight file-signature detection for RIFF/WAVE, OggS, EBML/WebM, FLAC, MPEG audio and ISO-BMFF/QuickTime `ftyp` containers, with MIME/extension fallback.
+- Added MP4 and M4V video-container selection to the native Safari media path; M4A remains on the audio decoder path.
+- Added the detected container and detection method to workflow progress/success/error messages.
+- Removed the accidental `.wa` accept suffix and added MP4/M4V to the picker.
+- Audio files use browser-native `AudioContext.decodeAudioData()`; video containers use native Safari media playback routed into Web Audio capture.
+- No Python runtime, Java runtime, server, CDN, third-party codec or network request is introduced into the app.
+
+### Verification after fix
+
+- The MOV fixture was independently verified to contain H.264 video and AAC-LC mono audio; 10 seconds, 44.1 kHz audio.
+- Inline JavaScript syntax compilation passed.
+- Source check confirms the unreliable `audioTracks` rejection is absent.
+- Mocked native-capture test passed even when the mocked Safari element exposes `audioTracks: []`; 4,096 samples were captured and all resources were released.
+- Existing capture failure handling for no usable samples, silence, timeout, unsupported media and duration/size limits remains in place.
+
+**Remaining limitation:** isolated mocks and `ffprobe` cannot prove that the user's installed iOS Safari can decode and route the actual AAC stream. The same fixture must still be tried on the iPhone. Browser-native format support is codec- and OS-version-dependent; this is broad multi-container support, not a guarantee that every file carrying one of the listed extensions will decode. PCM WAV remains the dependable fallback.
