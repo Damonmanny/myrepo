@@ -100,3 +100,25 @@ Do not merge an engine as production-ready until these checks pass. Keep the eng
 ## Current implementation status
 
 **Batch 1 is committed:** the eight-stage page has been replaced by four contained screens; reference audio can be imported, decoded, prepared as a mono WAV, fingerprinted and explicitly locked; scripts can be imported and segmented; generated chunks have preview controls; project backup and restore are available. The UI loads optional same-origin engine and Opus modules, but those modules and model weights are not yet integrated. Production generation and OGG/Opus export therefore remain correctly blocked rather than simulated. iPhone video extraction is also still pending. Static source checks and GitHub read-back have passed; physical iPhone Safari runtime testing has not yet been performed.
+
+
+### Pocket Voice integration audit (17 December 2026)
+
+The first browser inference candidate is the community project [hemanth/pocket-voice](https://github.com/hemanth/pocket-voice), not an official Kyutai WebAssembly runtime. Its worker is a useful implementation reference and demonstrates a real ONNX Runtime Web pipeline, but it is not a drop-in adapter for this app.
+
+Verified source facts:
+- The English `english_2026-04` ONNX bundle is listed as **199 MB**. The five bundles currently exposed by the referenced browser Space total about **993 MB**; the initial product spike should download English only.
+- The browser port currently pins ONNX Runtime Web to **1.18.0**, but loads it from jsDelivr and fetches model files from a mutable Hugging Face `main` URL. Before adoption, both dependencies must be pinned to immutable revisions and checked against expected SHA-256 hashes.
+- The browser port uses a roughly **4 MB** `sentencepiece.js` tokenizer asset. Its worker emits Float32 PCM chunks and uses a separate `encode_voice` message to compute a reference voice embedding; our adapter must resample the approved reference to 24 kHz mono, encode it once per worker/profile fingerprint, and collect PCM output into a real audio Blob for each stable script chunk.
+- The upstream iOS compatibility path uses a main-thread worker shim that overrides global `postMessage` / `importScripts` and uses synchronous XHR plus `eval`. Do **not** vendor that shim unchanged. It needs a security/CSP and responsiveness redesign, or the worker path must pass physical-device tests without it.
+- The upstream demo controller contains an embedded silent MP3 audio-unlock sample. Do not copy that controller or its MP3 asset path into Voice Studio. Our product must remain MP3-free.
+- The upstream worker's current language bundle list is English, German, Italian, Portuguese and Spanish. Treat those as the browser port's actual available bundles; do not claim all languages supported by the official Pocket TTS project are available in this ONNX port.
+
+Required adapter behaviour:
+1. Expose a readiness method that becomes true only after the model, tokenizer, ONNX Runtime and selected language bundle have loaded successfully.
+2. Encode the prepared reference audio and bind the resulting worker-side voice embedding to the exact locked profile SHA-256. A profile change invalidates the cached embedding.
+3. Generate one script chunk at a time; collect all PCM frames; return a WAV Blob with the actual sample rate and channel count. Propagate worker errors and cancellation without marking partial audio complete.
+4. Keep model and runtime downloads as static assets only. No user recording, script, voice embedding or generated audio may be sent to a service.
+5. Verify model asset hashes, licence/attribution notices, cache persistence, offline reload, Safari memory use and generation quality before declaring the engine production-ready.
+
+**Decision:** Pocket Voice remains the first feasibility candidate, not an integrated or verified engine. The 199 MB English bundle plus runtime/tokenizer footprint and its iOS main-thread workaround make physical iPhone testing a release gate. The current app must continue to block production until a real adapter reports model readiness and returns reference-conditioned audio. No desktop-only result may be described as iPhone verification.
