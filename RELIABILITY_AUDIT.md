@@ -55,7 +55,7 @@ Compared source commit `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with the repai
 
 ## Static verification performed
 
-A GitHub read-back of the committed `index.html` passed 16 source-level assertions covering:
+A GitHub read-back of the committed `index.html` passed 17 source-level assertions covering:
 - bounded file read and audio decode;
 - explicit MOV demuxer limitation;
 - import commit only after successful decode and original retention;
@@ -69,7 +69,7 @@ A GitHub read-back of the committed `index.html` passed 16 source-level assertio
 - preservation of the four stages;
 - honest blocked status when the TTS adapter is missing.
 
-These are source-structure checks only. They do **not** prove the page executes correctly in Safari.
+The inline JavaScript also passed a syntax compilation check. Isolated logic checks passed for sentence/paragraph chunk splitting, empty-script handling, and mono PCM WAV header/sample-rate/channel/data-size generation using a synthetic audio buffer. These checks do **not** prove the page executes correctly in Safari or validate MOV codec support.
 
 ## Remaining blockers — do not describe as working
 
