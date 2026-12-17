@@ -166,3 +166,12 @@ Added `engine/tts-engine.js`. It exports the exact adapter contract (`getStatus(
 - Physical iPhone Safari deployment verification remains outstanding.
 
 **Result:** the missing-module error is addressed at source level. Step 3 will now report the actual remaining blocker (model/runtime not integrated) rather than an opaque module import failure. This does not yet enable speech generation.
+
+
+## Browser module-loader repair and smoke-test results (17 December 2026)
+
+The Step 3 screenshot reported `Importing a module script failed.` The repository now contains `engine/tts-engine.js`, but the application previously performed a bare dynamic import and exposed only the browser's generic module-load message. The startup loader now resolves same-origin module URLs from `document.baseURI`, adds a build query to avoid stale cached modules, performs a bounded no-cache fetch first, validates HTTP success and JavaScript MIME type, then dynamically imports the exact URL. Errors include the module role, HTTP/MIME failure or module evaluation path. Startup no longer reports an unqualified ready state when the speech model is unavailable. The Output screen reports the missing OGG/Opus encoder explicitly.
+
+**Smoke tests run against the committed source:** inline application script parsed successfully; adapter module syntax/contract parsed; `getStatus()` and `generate()` exports exist; adapter reports `ready: false`; `generate()` rejects with the explicit not-integrated message; same-origin loader, HTTP/MIME checks, cache-busting and partial-readiness handling are present; no system speech synthesis or MP3 fallback is used. These are source/contract checks, not a real browser or physical iPhone test.
+
+**Remaining functional blockers:** ONNX Runtime Web, a compatible Pocket TTS ONNX model and tokenizer are not installed; the adapter is diagnostic-only. `engine/opus-encoder.js` is still missing. Thus the module-load diagnosis is improved and the missing adapter path is present on `main`, but speech production and OGG export are not yet functional. GitHub Pages deployment and physical Safari verification must still be checked after publication.
