@@ -53,29 +53,15 @@ The repair therefore has two responsibilities:
 
 ## Before/after comparison
 
-Compared the application source at baseline `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with repaired source commit `dcb5edf0548c1312841422ab5c52efea9506c9c6` (ten commits ahead, none behind). At repository comparison snapshot `5bf2389d33ae5e4489e35f7f0ce86e096cafdd72`, the full repository was twelve commits ahead, none behind, with `index.html`, `README.md`, and `RELIABILITY_AUDIT.md` changed.
+Compared baseline `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with the current repair head `c3d86b194d9f5bfc10f911edd31a627da7a0873a`. GitHub reports 22 commits ahead and zero behind. The comparison includes `index.html`, `README.md`, and `RELIABILITY_AUDIT.md`.
 
 ## Static verification performed
 
-A GitHub read-back of the committed `index.html` passed 17 source-level assertions covering:
-- bounded file read and audio decode;
-- explicit MOV demuxer limitation;
-- import commit only after successful decode and original retention;
-- responsive WAV conversion;
-- fingerprint-before-profile-commit;
-- stale chunk invalidation and locked-voice requirement;
-- production and encoder deadlines;
-- startup/restore/preview monitors;
-- visible local-save errors;
-- delayed object-URL revocation;
-- preservation of the four stages;
-- honest blocked status when the TTS adapter is missing.
-
-The inline JavaScript also passed a syntax compilation check. Isolated logic checks passed for sentence chunk splitting, paragraph-boundary preservation, empty-script handling, long-paragraph splitting, and mono PCM WAV header/sample-rate/channel/data-size generation using a synthetic audio buffer. These checks do **not** prove the page executes correctly in Safari or validate MOV codec support.
+The current GitHub read-back passed 13/13 source assertions covering the native MOV path, playback-before-await user-activation ordering, the Web Audio capture graph, silent output routing, viewport placement, file/duration guards, missing/silent audio rejection, resource cleanup, original-file retention, success/failure messaging and documentation consistency. The inline JavaScript passed syntax compilation. Mocked extraction tests passed for stereo-to-mono capture and correctly rejected missing audio, silent audio and over-limit duration; cleanup of AudioContext and temporary object URLs was verified in each case. These tests validate the orchestration code only, not Apple's native MOV decoder on a physical iPhone.
 
 ## Remaining blockers — do not describe as working
 
-1. **MOV/MP4 extraction:** no local demuxer is present. The next implementation must use a pinned, same-origin browser-local demux/decode asset (for example, a carefully sized FFmpeg WASM build) and verify iOS Safari compatibility, memory footprint and codec support. Do not add a CDN/API dependency or claim MOV support based on the file input accept list.
+1. **MOV/MP4 extraction:** native Safari video playback and Web Audio capture are implemented. Verify the actual user-provided screen-recording MOV on the target iPhone, including its video/audio codecs, audio routing, interruption behaviour and memory use. Unsupported codecs remain a limitation; this is not a general-purpose demuxer.
 2. **Reference-conditioned TTS:** `engine/tts-engine.js` and a tested model/runtime/weights are absent. Pocket Voice remains a feasibility candidate, not an integrated production engine. Production must remain blocked until it passes reference-conditioning, license, memory and physical-iPhone checks.
 3. **OGG/Opus:** `engine/opus-encoder.js` and a real local encoder are absent. Export must remain disabled until a genuine OGG/Opus stream can be generated and verified.
 4. **Physical-device verification:** no iPhone Safari runtime test was possible from this repository editing session. Test on the actual target iPhone with small and large WAV/M4A files, MOV files with supported/unsupported codecs, interruption/reload, low storage, script edits, missing model/encoder, generation timeout and export/share.
@@ -86,7 +72,7 @@ The inline JavaScript also passed a syntax compilation check. Isolated logic che
 - Every asynchronous operation visibly transitions through Waiting/Running/Completed/Failed/Timed out.
 - Every operation terminates or times out with a useful recovery instruction; no busy indicator is left active after cancellation or error.
 - A reference profile is committed only after valid audio decode, metadata extraction, original retention, WAV preparation and SHA-256 calculation.
-- MOV is accepted only when a local demuxer extracts a real audio stream; video-only files fail clearly.
+- MOV is accepted only when Safari can play the local video and the app captures a real, non-silent audio stream; video-only or unsupported-codec files fail clearly.
 - Script edits invalidate old chunks and require re-segmentation.
 - Production uses a real local model conditioned on the locked reference; no system voice or fake output.
 - Export uses a real local Opus encoder and verifies OGG plus Opus headers; MP3 is never created.
