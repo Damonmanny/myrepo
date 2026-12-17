@@ -51,7 +51,7 @@ The repair therefore has two responsibilities:
 
 ## Before/after comparison
 
-Compared source commit `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with the repaired source commit `ef108981eb0773232162f2e6cc3a0ead88e50a53`. GitHub reports six commits ahead and no commits behind; `index.html` is the changed application file in that comparison. The README and this audit document are separate documentation updates.
+Compared source commit `64d5cfee831927cfaa8a3f319147252d0e88b4f8` with the repaired source commit `ef108981eb0773232162f2e6cc3a0ead88e50a53`. GitHub reports ten commits ahead and no commits behind; `index.html` is the changed application file in that comparison. The README and this audit document are separate documentation updates.
 
 ## Static verification performed
 
@@ -69,7 +69,7 @@ A GitHub read-back of the committed `index.html` passed 17 source-level assertio
 - preservation of the four stages;
 - honest blocked status when the TTS adapter is missing.
 
-The inline JavaScript also passed a syntax compilation check. Isolated logic checks passed for sentence/paragraph chunk splitting, empty-script handling, and mono PCM WAV header/sample-rate/channel/data-size generation using a synthetic audio buffer. These checks do **not** prove the page executes correctly in Safari or validate MOV codec support.
+The inline JavaScript also passed a syntax compilation check. Isolated logic checks passed for sentence chunk splitting, paragraph-boundary preservation, empty-script handling, long-paragraph splitting, and mono PCM WAV header/sample-rate/channel/data-size generation using a synthetic audio buffer. These checks do **not** prove the page executes correctly in Safari or validate MOV codec support.
 
 ## Remaining blockers — do not describe as working
 
