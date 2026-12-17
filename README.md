@@ -99,4 +99,4 @@ Do not merge an engine as production-ready until these checks pass. Keep the eng
 
 ## Current implementation status
 
-The interface and local workflow are being built incrementally. A browser-only UI and local audio utilities do not by themselves constitute voice cloning. The local reference-conditioned TTS model and OGG/Opus encoder must be integrated and device-tested before the product can be called a complete TTS studio.
+**Batch 1 is committed:** the eight-stage page has been replaced by four contained screens; reference audio can be imported, decoded, prepared as a mono WAV, fingerprinted and explicitly locked; scripts can be imported and segmented; generated chunks have preview controls; project backup and restore are available. The UI loads optional same-origin engine and Opus modules, but those modules and model weights are not yet integrated. Production generation and OGG/Opus export therefore remain correctly blocked rather than simulated. iPhone video extraction is also still pending. Static source checks and GitHub read-back have passed; physical iPhone Safari runtime testing has not yet been performed.
