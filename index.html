@@ -17,7 +17,7 @@
 <main>
 <section class="screen active" id="s0">
 <h1>Voice</h1><p class="sub">Import, prepare and lock the reference used by the local TTS model.</p>
-<div class="drop"><strong>Reference voice</strong><small>Audio files · WAV, M4A, MP3, AAC, OGG, WebM, MOV</small><input id="voiceFile" type="file" accept="audio/*,video/mp4,.wav,.wave,.m4a,.mp3,.aac,.ogg,.opus,.webm,.flac,.mov,.mp4,.m4v"></div>
+<div class="drop"><strong>Reference voice</strong><small>Audio/video · WAV, M4A, MP3, AAC, OGG, WebM, FLAC, MOV, MP4, M4V</small><input id="voiceFile" type="file" accept="audio/*,video/mp4,.wav,.wave,.m4a,.mp3,.aac,.ogg,.opus,.webm,.flac,.mov,.mp4,.m4v"></div>
 <div class="statrow"><div class="stat"><b id="vDuration">—</b><small>Duration</small></div><div class="stat"><b id="vRate">—</b><small>Sample rate</small></div><div class="stat"><b id="vChannels">—</b><small>Channels</small></div></div>
 <div class="row"><button class="btn alt" id="playVoice" disabled>Preview</button><button class="btn alt" id="sanitize" disabled>Prepare voice</button><span id="voiceState" class="pill">No reference</span></div>
 <div class="note">Original audio is retained. Preparation converts the decoded reference to mono PCM WAV and trims only leading/trailing near-silence. It does not claim AI denoising or speaker recognition.</div>
