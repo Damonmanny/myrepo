@@ -142,3 +142,27 @@ Root cause: the importer treated `video.audioTracks.length === 0` as authoritati
 ### Workflow processing indicator
 
 The shared workflow monitor now displays an animated `PROCESSING` spinner while a monitored operation is active. The active state is retained when progress callbacks update the monitor, and it clears when the operation reports success or failure. This complements elapsed-time text and the explicit next-action/error messages; it is not a substitute for a decoder timeout.
+
+
+## Step 3 module-load failure diagnosis and repair (17 December 2026)
+
+The iPhone screenshot showed `Local TTS adapter unavailable: Importing a module script failed.` The UI dynamically imports `./engine/tts-engine.js` at startup, but that path returned GitHub 404 on `main`. The repository contained only `engine/POCKET_VOICE_SPIKE.md`; there was no adapter JavaScript module, no local TTS runtime/model bundle and no `engine/opus-encoder.js`.
+
+### Root cause
+
+The visible failure was a genuine missing static ES module, not an audio import issue, not a Safari decode error and not a slow model initialization. The earlier UI was trying to import a path that did not exist. Creating a real adapter boundary fixes that missing-module failure while preserving the truthful production block.
+
+### Repair
+
+Added `engine/tts-engine.js`. It exports the exact adapter contract (`getStatus()` and `generate()`) and reports a structured `ready: false` state with an explicit message that the model runtime and weights are not integrated. Calling `generate()` rejects with a clear explanation and never fabricates audio. This allows the app to distinguish module availability from model readiness.
+
+### Verification and remaining work
+
+- Confirmed before repair that `engine/tts-engine.js` returned 404.
+- Confirmed after repair that the new file exists on `main` and its source is a valid ES module.
+- The UI readiness gate requires `status.ready === true`, a callable `generate`, a locked profile and prepared script chunks; the diagnostic adapter deliberately fails the readiness gate.
+- No model weights, tokenizer, ONNX runtime or inference code were added. No remote inference or API calls were introduced.
+- `engine/opus-encoder.js` is still absent; OGG/Opus export remains unavailable by design.
+- Physical iPhone Safari deployment verification remains outstanding.
+
+**Result:** the missing-module error is addressed at source level. Step 3 will now report the actual remaining blocker (model/runtime not integrated) rather than an opaque module import failure. This does not yet enable speech generation.
