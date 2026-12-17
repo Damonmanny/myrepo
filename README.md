@@ -14,7 +14,7 @@ Voice Studio is a privacy-first, iPhone-oriented, pure-browser text-to-speech st
 ## Four-stage workflow
 
 ### 1. Voice
-Import a supported audio reference (video-to-audio extraction from iPhone MOV/MP4 remains a compatibility work item and must be implemented with a local demux/decode path that works in iOS Safari; do not claim it works merely because the file picker accepts video); validate the actual decodable content rather than trusting the extension; preserve the original; create a sanitized working copy; inspect duration, sample rate, channels, clipping and silence; compute a SHA-256 fingerprint; require explicit user approval; then lock an immutable profile snapshot. Sanitization must be conservative and must not claim to remove noise or improve identity unless a real DSP operation was performed. The lock protects against accidental replacement; deliberate profile replacement creates a new version and requires re-approval.
+Import a supported audio reference. For MOV, the app attempts local extraction through Safari's native HTML video decoder and a Web Audio capture graph; it does not upload the recording or download a third-party demuxer. This path depends on Safari supporting the specific MOV video/audio codecs and must be verified on the target iPhone. Validate actual decoded audio rather than trusting the extension; preserve the original; create a sanitized working copy; inspect duration, sample rate, channels, clipping and silence; compute a SHA-256 fingerprint; require explicit user approval; then lock an immutable profile snapshot. Sanitization must be conservative and must not claim to remove noise or improve identity unless a real DSP operation was performed. The lock protects against accidental replacement; deliberate profile replacement creates a new version and requires re-approval.
 
 ### 2. Script
 Import or paste text; preserve the original; clean only explicitly selected formatting; segment at sentence/paragraph boundaries; allow chunk review and edits; retain stable chunk IDs and order. Every production job records the locked profile fingerprint and script revision.
@@ -31,7 +31,7 @@ Join chunks in order; inspect duration, peak, clipping and loudness; apply expli
 
 - **Hosting:** GitHub Pages (static HTTPS only).
 - **UI:** responsive HTML/CSS, four-step navigation, one-screen stage layout; internal scrolling only for long script/chunk lists where unavoidable.
-- **Audio:** Web Audio API for decoding, waveform, analysis, resampling and PCM conversion; MediaRecorder only for supported recording MIME types.
+- **Audio:** Web Audio API for decoding, analysis, resampling and PCM conversion. MOV uses native Safari video playback routed through a zero-gain Web Audio capture graph; the video element stays within the viewport because iOS Safari can pause offscreen media. MediaRecorder is used only for supported recording MIME types.
 - **Persistence:** IndexedDB for projects and binary assets; explicit JSON/project-package backup and restore.
 - **Identity:** SHA-256 via Web Crypto; immutable profile version/fingerprint; no silent profile mutation.
 - **Inference:** local WebGPU/WASM runtime and model assets served statically; no fetch to third-party APIs. Model/runtime selection is an explicit engineering gate because iOS Safari GPU, memory, threading and background-execution limits vary by device.
@@ -46,7 +46,7 @@ Join chunks in order; inspect duration, peak, clipping and loudness; apply expli
 4. **Local inference spike:** compare candidate open models/runtimes for reference-conditioned cloning on iPhone Safari; benchmark model size, peak memory, first-run download/storage, generation speed and output quality. Select only after a real device test.
 5. **Generation orchestration:** local model adapter, voice-conditioned chunks, cancellation, retry, resumability and job integrity.
 6. **Output pipeline:** join, analysis, mastering, local Opus encoder, OGG/Opus validation, WhatsApp share and backup.
-7. **Device verification:** iPhone Safari portrait/landscape, Photos/Files import, large files, storage quota, interruption/reload, offline operation after assets are cached, export/share and low-memory handling.
+7. **Device verification:** iPhone Safari portrait/landscape, WAV/M4A and MOV import (including Photos screen recordings), supported/unsupported MOV codecs, no-audio clips, 120 MB file guard, 180-second extraction guard, storage quota, interruption/reload, offline operation after assets are cached, export/share and low-memory handling.
 
 ## Acceptance criteria
 
@@ -99,7 +99,7 @@ Do not merge an engine as production-ready until these checks pass. Keep the eng
 
 ## Current implementation status
 
-**Batch 1 is committed:** the eight-stage page has been replaced by four contained screens; reference audio can be imported, decoded, prepared as a mono WAV, fingerprinted and explicitly locked; scripts can be imported and segmented; generated chunks have preview controls; project backup and restore are available. The UI loads optional same-origin engine and Opus modules, but those modules and model weights are not yet integrated. Production generation and OGG/Opus export therefore remain correctly blocked rather than simulated. iPhone video extraction is also still pending. Static source checks and GitHub read-back have passed; physical iPhone Safari runtime testing has not yet been performed.
+**Batch 1 is committed:** the eight-stage page has been replaced by four contained screens; reference audio can be imported, decoded, prepared as a mono WAV, fingerprinted and explicitly locked; scripts can be imported and segmented; generated chunks have preview controls; project backup and restore are available. The UI loads optional same-origin engine and Opus modules, but those modules and model weights are not yet integrated. Production generation and OGG/Opus export therefore remain correctly blocked rather than simulated. MOV import now attempts local Safari-native playback/audio capture, but physical iPhone verification is still pending and unsupported codecs must fail clearly. Static source checks and GitHub read-back have passed; physical iPhone Safari runtime testing has not yet been performed.
 
 
 ### Pocket Voice integration audit (17 December 2026)
