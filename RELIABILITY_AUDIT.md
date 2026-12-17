@@ -137,3 +137,8 @@ Root cause: the importer treated `video.audioTracks.length === 0` as authoritati
 - Existing capture failure handling for no usable samples, silence, timeout, unsupported media and duration/size limits remains in place.
 
 **Remaining limitation:** isolated mocks and `ffprobe` cannot prove that the user's installed iOS Safari can decode and route the actual AAC stream. The same fixture must still be tried on the iPhone. Browser-native format support is codec- and OS-version-dependent; this is broad multi-container support, not a guarantee that every file carrying one of the listed extensions will decode. PCM WAV remains the dependable fallback.
+
+
+### Workflow processing indicator
+
+The shared workflow monitor now displays an animated `PROCESSING` spinner while a monitored operation is active. The active state is retained when progress callbacks update the monitor, and it clears when the operation reports success or failure. This complements elapsed-time text and the explicit next-action/error messages; it is not a substitute for a decoder timeout.
