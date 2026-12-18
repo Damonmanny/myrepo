@@ -175,3 +175,31 @@ The Step 3 screenshot reported `Importing a module script failed.` The repositor
 **Smoke tests run against the committed source:** inline application script parsed successfully; adapter module syntax/contract parsed; `getStatus()` and `generate()` exports exist; adapter reports `ready: false`; `generate()` rejects with the explicit not-integrated message; same-origin loader, HTTP/MIME checks, cache-busting and partial-readiness handling are present; no system speech synthesis or MP3 fallback is used. These are source/contract checks, not a real browser or physical iPhone test.
 
 **Remaining functional blockers:** ONNX Runtime Web, a compatible Pocket TTS ONNX model and tokenizer are not installed; the adapter is diagnostic-only. `engine/opus-encoder.js` is still missing. Thus the module-load diagnosis is improved and the missing adapter path is present on `main`, but speech production and OGG export are not yet functional. GitHub Pages deployment and physical Safari verification must still be checked after publication.
+
+
+## Startup and storage flow repair (18 December 2026)
+
+### Before
+
+The application immediately opened IndexedDB on every launch, without asking whether the user wanted local project persistence. The startup operation then restored the entire saved project and synchronously reconstructed/decoded the prepared voice audio before checking the TTS and OGG modules sequentially. The workflow monitor wrapped these independent tasks in one message, so it could continue to say it was opening IndexedDB while later work (including audio decoding) was taking place. IndexedDB `blocked` was not handled, and a timeout on the outer Promise race did not cancel or close a late database connection.
+
+### After
+
+- Added a first-launch storage choice: **Save on this device** or **Session only**. Explicit device approval is remembered in localStorage; session-only is not remembered and skips IndexedDB entirely.
+- Explained the browser-managed storage boundary and the need for portable project backups. Requested `navigator.storage.persist()` where supported; a grant is not assumed.
+- Started local TTS and OGG/Opus module checks concurrently with project restoration, using `Promise.allSettled` so one optional module failure does not block the other checks or the usable Voice/Script screens.
+- Split startup from audio decoding. Project metadata and profile details restore first; prepared reference audio is decoded only when the user requests preview or preparation.
+- Added profile duration/sample-rate/channel metadata for new prepared references.
+- Added IndexedDB `blocked`, `error`, version-change and 9-second timeout handling. Connections that arrive after a failed/expired open request are closed. Project record reads retain their own 12-second timeout.
+- Session-only mode does not write to IndexedDB. Users can still create an explicit project backup from Output.
+
+### Verification performed
+
+- Inline application JavaScript parsed successfully after each committed change.
+- Structural assertions passed for consent gating, remembered device choice, session-only database bypass, parallel module checks, persistent-storage request, lazy reference decoding and bounded database/project operations.
+- `openDB()` was exercised with mocked IndexedDB success, blocked and error events; all three paths produced their expected outcomes.
+- Source read-back confirmed the changes are on `main`.
+
+### Remaining verification
+
+These are source and mocked API tests, not a real iPhone Safari session. Still required: test first-launch consent, returning-user consent, session-only mode, existing project restore, large reference audio, reload/recovery and backup/restore on the target iPhone. The diagnostic TTS adapter and missing OGG/Opus encoder remain separate functional blockers; this repair does not claim speech generation or OGG export now works.
