@@ -209,3 +209,6 @@ These are source and mocked API tests, not a real iPhone Safari session. Still r
 
 
 **Restored workflow-state correction:** loading an existing project now resets the visible workflow to Voice (rather than allowing persisted `active` state to disagree with the initially displayed screen), clears stale job/stop flags, converts interrupted `running` sections into retryable failed sections, and recalculates the Script Next button from the restored script, sections and locked profile. This prevents a restored project from presenting a stale step indicator or a permanently running job.
+
+
+Recovered project records are now normalized before rendering: script text is coerced to a safe string, chunk/take collections are validated as arrays, malformed chunk entries are filtered, and restored Script gating tolerates absent script text. This prevents incomplete or older saved records from throwing during restoration.
