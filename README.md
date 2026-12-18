@@ -32,7 +32,7 @@ Join chunks in order; inspect duration, peak, clipping and loudness; apply expli
 - **Hosting:** GitHub Pages (static HTTPS only).
 - **UI:** responsive HTML/CSS, four-step navigation, one-screen stage layout; internal scrolling only for long script/chunk lists where unavoidable.
 - **Audio:** Web Audio API for decoding, analysis, resampling and PCM conversion. MOV uses native Safari video playback routed through a zero-gain Web Audio capture graph; the video element stays within the viewport because iOS Safari can pause offscreen media. MediaRecorder is used only for supported recording MIME types.
-- **Persistence:** IndexedDB for projects and binary assets; explicit JSON/project-package backup and restore.
+- **Persistence:** user-approved on-device IndexedDB for projects and browser-managed data; session-only mode without a database; browser persistence requested where supported; explicit JSON/project-package backup and restore. Cloud storage is deliberately deferred until the local release is stable.
 - **Identity:** SHA-256 via Web Crypto; immutable profile version/fingerprint; no silent profile mutation.
 - **Inference:** local WebGPU/WASM runtime and model assets served statically; no fetch to third-party APIs. Model/runtime selection is an explicit engineering gate because iOS Safari GPU, memory, threading and background-execution limits vary by device.
 - **Python:** browser-executed Pyodide/WASM only when it adds value. No Python server, subprocess, local network service or external endpoint.
@@ -133,3 +133,12 @@ A source-level reliability pass has been applied to `index.html`. The workflow n
 **Production/export remain blocked by missing implementation files:** `engine/tts-engine.js` and `engine/opus-encoder.js` are referenced by the UI but do not exist. The `engine/` directory currently contains only `POCKET_VOICE_SPIKE.md`. Therefore the UI must not claim that speech generation or OGG/Opus export is operational. The local model and encoder integration remain separate engineering deliverables; do not add simulated output or a system-voice substitution.
 
 Physical iPhone Safari testing has not been performed from this source-editing environment. Source read-back and structural assertions are not a substitute for runtime verification. See [RELIABILITY_AUDIT.md](./RELIABILITY_AUDIT.md) for the before/after comparison, remaining blockers, and device acceptance checklist.
+
+
+## Storage consent and startup flow (18 December 2026)
+
+The first visit now asks the user to choose **Save on this device** or **Session only** before opening IndexedDB. The on-device choice is remembered after explicit approval; session-only is not remembered and does not open the project database. The app explains that IndexedDB is browser-managed storage, not unrestricted access to the iPhone filesystem, and that browser eviction/clearing remains possible. After approval it requests `navigator.storage.persist()` when supported, while retaining project backup/restore as the portable recovery mechanism. Cloud storage is not part of this pure-browser release.
+
+Startup now runs local TTS-adapter and OGG/Opus-encoder checks concurrently with local project restoration. The shared workflow monitor reports one overall startup operation, while the Voice/Produce/Output panels show their own module status. IndexedDB open handles `blocked`, `error`, version-change and a 9-second internal timeout; late connections are closed. Project reads have a separate 12-second timeout. Saved prepared voice audio is no longer decoded during startup: only profile metadata is restored, and audio decoding is lazy when the user previews or prepares the reference. Newly prepared profiles persist duration, sample rate and channel metadata so the Voice screen can populate without decoding the audio.
+
+**Source checks:** inline script syntax passed; storage-consent gate and remembered on-device choice are present; session-only bypasses IndexedDB; module checks use `Promise.allSettled`; startup does not decode saved voice audio; lazy decode is wired to preview/preparation; persistence request and bounded database/project operations are present. IndexedDB open was exercised with mocked success, blocked and error request events. These checks do not replace iPhone Safari runtime testing.
