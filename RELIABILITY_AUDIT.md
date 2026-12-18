@@ -206,3 +206,6 @@ These are source and mocked API tests, not a real iPhone Safari session. Still r
 
 
 **Additional failure-path check:** if the user-approved IndexedDB open/restore path fails, Voice Studio now disables persistence for that session, clears the remembered on-device consent choice and continues in memory-only mode instead of leaving saves silently pointed at a missing database. The user is asked to choose again on the next launch. The final mocked IndexedDB open tests passed for success, blocked and error events.
+
+
+**Restored workflow-state correction:** loading an existing project now resets the visible workflow to Voice (rather than allowing persisted `active` state to disagree with the initially displayed screen), clears stale job/stop flags, converts interrupted `running` sections into retryable failed sections, and recalculates the Script Next button from the restored script, sections and locked profile. This prevents a restored project from presenting a stale step indicator or a permanently running job.
