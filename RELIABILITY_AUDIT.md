@@ -203,3 +203,6 @@ The application immediately opened IndexedDB on every launch, without asking whe
 ### Remaining verification
 
 These are source and mocked API tests, not a real iPhone Safari session. Still required: test first-launch consent, returning-user consent, session-only mode, existing project restore, large reference audio, reload/recovery and backup/restore on the target iPhone. The diagnostic TTS adapter and missing OGG/Opus encoder remain separate functional blockers; this repair does not claim speech generation or OGG export now works.
+
+
+**Additional failure-path check:** if the user-approved IndexedDB open/restore path fails, Voice Studio now disables persistence for that session, clears the remembered on-device consent choice and continues in memory-only mode instead of leaving saves silently pointed at a missing database. The user is asked to choose again on the next launch. The final mocked IndexedDB open tests passed for success, blocked and error events.
