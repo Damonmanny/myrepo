@@ -212,3 +212,21 @@ These are source and mocked API tests, not a real iPhone Safari session. Still r
 
 
 Recovered project records are now normalized before rendering: script text is coerced to a safe string, chunk/take collections are validated as arrays, malformed chunk entries are filtered, and restored Script gating tolerates absent script text. This prevents incomplete or older saved records from throwing during restoration.
+
+
+## 2026-12-18 follow-up: startup and import spinner root cause
+
+The previous reliability pass missed a critical source-level regression: the application called `monitorBegin`, `monitorEnd`, `guide`, `withTimeout`, and `identifyMediaFile`, but none of those helpers were defined in the shipped inline script. This caused the startup path to throw before storage/module tasks began, and the voice import path to throw immediately after setting the Importing pill—leaving the visible UI in a stale busy state.
+
+Repairs pushed to `main`:
+- Added the missing workflow monitor helpers and explicit PROCESSING / DONE / CHECK / FAILED states.
+- Added a bounded `withTimeout` helper used by storage restoration, media decoding, file reads and module loading.
+- Added local media identification for MOV/MP4/M4V and supported audio types using file extension and browser MIME type.
+- Bounded the browser persistent-storage permission request to five seconds so it cannot hold startup indefinitely.
+- Kept the workflow monitor in its active processing state while MOV playback time updates; progress updates no longer mark the extraction complete.
+
+Verification performed:
+- Inline JavaScript syntax check passed.
+- Mocked startup flow passed for both session-only and on-device storage choices.
+- Eight helper-level runtime checks passed: MOV, MP4, M4A and WAV classification; unknown-type rejection; processing monitor state; failure monitor state; timeout rejection.
+- Actual iPhone Safari MOV decoding and physical IndexedDB behavior still require device verification; mocked tests do not establish codec support for every MOV file.
