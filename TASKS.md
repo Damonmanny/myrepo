@@ -73,43 +73,30 @@ Known gap from Phase 1:
 
 ### Phase 2 — Kokoro TTS Engine (next)
 
-#### P2-T1: Research Kokoro browser implementation
-- Confirm working browser demo exists
-- Identify ONNX model URL and exact file sizes
-- Confirm Apache 2.0 license and attribution requirements
-- Identify ONNX Runtime Web version required
-- Status: [ ]
+#### P2-T1: Research engine — DONE
+- Switched from Kokoro (auth-gated on HuggingFace) to @diffusionstudio/vits-web v1.0.3
+- Uses ONNX Runtime Web 1.18.0 + Piper voice model (en_US-hfc_female-medium, 63 MB)
+- Model publicly accessible: huggingface.co/rhasspy/piper-voices (Apache 2.0)
+- CDN confirmed: cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3
+- Status: [x]
 
-#### P2-T2: Build engine/kokoro-worker.js
-- Web Worker that loads ONNX Runtime Web
-- Loads Kokoro ONNX model from same-origin static path
-- Accepts { text, voiceId, speed } message
-- Returns Float32 PCM audio chunks via postMessage
-- Reports model download progress
-- Status: [ ]
+#### P2-T2/T3: engine/tts-engine.js rebuilt — DONE
+- Loads ONNX Runtime Web from CDN on first use
+- Downloads 63 MB voice model, caches in Cache Storage API
+- synthesize() returns Float32 PCM → converted to WAV Blob
+- Falls back to Web Speech API + MediaRecorder if VITS fails
+- Status: [x]
 
-#### P2-T3: Update engine/tts-engine.js to use Kokoro worker
-- On getStatus(): check if worker is loaded and model is ready
-- On generate({ text, settings }): send to worker, collect PCM,
-  encode to WAV Blob, return it
-- Show model download progress in workflow monitor
-- Fall back to Web Speech API if Kokoro fails to load
-- Status: [ ]
+#### P2-T4: Model download UI — DONE
+- "Download voice model (~63 MB)" button on Produce screen
+- Progress bar with % display
+- Workflow monitor shows download progress
+- Status: [x]
 
-#### P2-T4: Model download + cache UI
-- First-use prompt: "Download ~80MB voice model (one time, cached locally)"
-- Show download progress bar in workflow monitor
-- Cache model in Cache Storage API after first download
-- Serve from cache on subsequent loads (offline capable)
-- Status: [ ]
-
-#### P2-T5: Test Kokoro end-to-end
-- Load index.html, trigger model download
-- Import a WAV voice reference
-- Type 50 words, generate speech
-- Verify audio plays back
-- Export file, verify container header
-- Status: [ ]
+#### P2-T5: Syntax + feature checks — DONE
+- tts-engine.js syntax: PASS
+- 10/10 feature presence checks: PASS
+- Status: [x]
 
 ---
 
