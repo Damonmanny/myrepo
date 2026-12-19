@@ -124,7 +124,13 @@ function go(target,options={}){
   return true;
 }
 document.querySelectorAll('.tab').forEach(tab=>{tab.onclick=()=>go(Number(tab.dataset.go),{viaTab:true})});
-document.querySelectorAll('[data-back]').forEach(button=>{button.onclick=()=>go(Math.max(0,S.active-1),{viaTab:true})});
+function goBack(){
+  for(let target=S.active-1;target>=0;target--){
+    if(navigationGate(S,target,true).ok)return go(target,{viaTab:true});
+  }
+  return go(0,{viaTab:true});
+}
+document.querySelectorAll('[data-back]').forEach(button=>{button.onclick=goBack});
 
 function identifyMediaFile(file){const name=(file?.name||'').toLowerCase(),type=(file?.type||'').toLowerCase();const ext=(name.match(/\.([a-z0-9]+)$/)||[])[1]||'';const videos={mov:'QuickTime MOV',mp4:'MP4',m4v:'M4V'};const audios={wav:'WAV',wave:'WAV',m4a:'M4A',mp3:'MP3',aac:'AAC',ogg:'OGG',opus:'Opus',webm:'WebM',flac:'FLAC'};if(videos[ext])return{kind:'video',container:videos[ext],detectedBy:'file extension'};if(type.startsWith('video/'))return{kind:'video',container:type.includes('quicktime')?'QuickTime MOV':type.includes('webm')?'WebM video':'video',detectedBy:'browser MIME type'};if(audios[ext])return{kind:'audio',container:audios[ext],detectedBy:'file extension'};if(type.startsWith('audio/'))return{kind:'audio',container:type.includes('mpeg')?'MP3':type.includes('mp4')?'M4A':type.includes('ogg')?'OGG':type.includes('wav')?'WAV':type.includes('webm')?'WebM':'browser audio',detectedBy:'browser MIME type'};throw Error('Unrecognized media type. Choose WAV, M4A, MP3, AAC, OGG, Opus, WebM, FLAC, MOV, MP4 or M4V.')}
 
