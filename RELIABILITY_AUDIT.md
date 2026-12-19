@@ -230,3 +230,26 @@ Verification performed:
 - Mocked startup flow passed for both session-only and on-device storage choices.
 - Eight helper-level runtime checks passed: MOV, MP4, M4A and WAV classification; unknown-type rejection; processing monitor state; failure monitor state; timeout rejection.
 - Actual iPhone Safari MOV decoding and physical IndexedDB behavior still require device verification; mocked tests do not establish codec support for every MOV file.
+## 2026-12-19 follow-up: workflow navigation repair
+
+### User-visible failure
+The Voice screen showed a locked profile and an enabled Next button, but tapping Next did not change screens. The four tabs and Back controls were also not connected to a navigation handler.
+
+### Root cause
+The current index.html assigned click handlers that called go(1), go(2) and go(3), but no go() function existed in the shipped inline script. The tab buttons had data-go attributes but no click listeners, and the Back buttons had no listeners. This is a direct JavaScript reference error, not a storage delay or media-processing issue.
+
+### Repair committed
+- Added a single navigation function that activates the requested screen, updates the active tab, scrolls the screen to its top and synchronizes S.active with the workflow monitor.
+- Added tab and Back button event handlers.
+- Added prerequisite checks: Voice must be locked before Script; Script must contain text and prepared sections before Produce; the Next action into Output requires every production section to contain completed audio.
+- Kept Output reachable from its tab even when production is incomplete so users can still access project backup and restore tools. Export remains disabled until genuine generated audio and a real Opus encoder are available.
+- Tab completion markers now reflect actual completed prerequisites rather than merely appearing before the selected tab.
+
+### Verification
+- Inline application JavaScript syntax compilation passed.
+- Nine navigation-gate tests passed, covering locked/unlocked voice, script and section prerequisites, output-tab utility access, incomplete/complete production and invalid step rejection.
+- Six mocked screen-transition tests passed, covering Voice to Script, blocked Produce navigation, Script to Produce, Output-tab access, blocked Output Next and successful Output Next after completed takes.
+- GitHub read-back confirmed the navigation function, tab/Back handlers and existing Voice/Script/Produce/Output action handlers are present on main.
+
+### Remaining functional blockers
+This navigation repair does not install the missing speech-generation or export dependencies. The current engine/tts-engine.js is deliberately a diagnostic adapter with ready: false; it confirms that no reference-conditioned TTS model/runtime/weights are integrated. The repository also has no engine/opus-encoder.js. Therefore actual speech generation and OGG/Opus export remain blocked and must not be reported as working. Voice import/prepare/lock and Script preparation can be exercised separately; physical iPhone Safari media decoding and storage behaviour still require device testing.
