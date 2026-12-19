@@ -74,10 +74,10 @@ function guide(step,next,detail='',state='ok'){monitorEnd(step,next,detail,state
 
 function navigationGate(state,target,viaTab=false){
   if(!Number.isInteger(target)||target<0||target>3)return{ok:false,reason:'Unknown workflow step.'};
-  if(target===0)return{ok:true};
+  if(target===0||target===3&&viaTab)return{ok:true};
   if(!state.profile?.locked)return{ok:false,reason:'Lock an approved reference voice before continuing.'};
   if(target>=2&&!(typeof state.script==='string'&&state.script.trim()&&Array.isArray(state.chunks)&&state.chunks.length))return{ok:false,reason:'Enter or import a script, then tap Prepare sections before continuing.'};
-  if(target===3&&!viaTab&&!(state.chunks||[]).every(c=>c.status==='done'&&c.audio))return{ok:false,reason:'Finish every production section before opening the completed output.'};
+  if(target===3&&!(state.chunks||[]).every(c=>c.status==='done'&&c.audio))return{ok:false,reason:'Finish every production section before opening the completed output.'};
   return{ok:true};
 }
 function go(target,options={}){
@@ -96,10 +96,16 @@ function go(target,options={}){
     screen.setAttribute('aria-hidden',active?'false':'true');
     if(active)screen.scrollTop=0;
   });
+  const completed=[
+    !!S.profile?.locked,
+    !!(S.profile?.locked&&S.script.trim()&&S.chunks.length),
+    !!(S.chunks.length&&S.chunks.every(c=>c.status==='done'&&c.audio)),
+    false
+  ];
   document.querySelectorAll('.tab').forEach((tab,index)=>{
     const active=index===next;
     tab.classList.toggle('active',active);
-    tab.classList.toggle('done',index<next);
+    tab.classList.toggle('done',!active&&completed[index]);
     if(active)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
   });
   if(next===0){
