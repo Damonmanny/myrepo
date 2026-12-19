@@ -240,7 +240,7 @@ The current index.html assigned click handlers that called go(1), go(2) and go(3
 
 ### Repair committed
 - Added a single navigation function that activates the requested screen, updates the active tab, scrolls the screen to its top and synchronizes S.active with the workflow monitor.
-- Added tab and Back button event handlers.
+- Added tab and Back button event handlers; Back now returns to the nearest previous step whose prerequisites are satisfied, including when Output is opened early for backup/restore.
 - Added prerequisite checks: Voice must be locked before Script; Script must contain text and prepared sections before Produce; the Next action into Output requires every production section to contain completed audio.
 - Kept Output reachable from its tab even when production is incomplete so users can still access project backup and restore tools. Export remains disabled until genuine generated audio and a real Opus encoder are available.
 - Tab completion markers now reflect actual completed prerequisites rather than merely appearing before the selected tab.
@@ -248,7 +248,7 @@ The current index.html assigned click handlers that called go(1), go(2) and go(3
 ### Verification
 - Inline application JavaScript syntax compilation passed.
 - Nine navigation-gate tests passed, covering locked/unlocked voice, script and section prerequisites, output-tab utility access, incomplete/complete production and invalid step rejection.
-- Six mocked screen-transition tests passed, covering Voice to Script, blocked Produce navigation, Script to Produce, Output-tab access, blocked Output Next and successful Output Next after completed takes.
+- Seven mocked screen-transition tests passed, covering Voice to Script, blocked Produce navigation, Script to Produce, Output-tab access, Back navigation from an empty or partially completed project, and successful Output Next after completed takes.
 - GitHub read-back confirmed the navigation function, tab/Back handlers and existing Voice/Script/Produce/Output action handlers are present on main.
 
 ### Remaining functional blockers
