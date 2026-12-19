@@ -71,6 +71,55 @@ function withTimeout(promise,ms,label='Operation'){let timer;const timeout=new P
 function monitorBegin(step,next,detail=''){const root=$('workflow');root.className='workflow working';$('workflowIndicator').textContent='PROCESSING';$('workflowCount').textContent='STEP '+(Math.min(3,Math.max(0,Number(S.active)||0)+1))+' OF 4';$('workflowStep').textContent=step;$('workflowNext').textContent=next;$('workflowLog').textContent=detail||'Working…'}
 function monitorEnd(step,next,detail='',state='ok'){const root=$('workflow');root.className='workflow '+(state==='bad'?'bad':state==='warn'?'warn':'ok');$('workflowIndicator').textContent=state==='bad'?'FAILED':state==='warn'?'CHECK':'DONE';$('workflowCount').textContent='STEP '+(Math.min(3,Math.max(0,Number(S.active)||0)+1))+' OF 4';$('workflowStep').textContent=step;$('workflowNext').textContent=next;$('workflowLog').textContent=detail||'Ready.'}
 function guide(step,next,detail='',state='ok'){monitorEnd(step,next,detail,state)}
+
+function navigationGate(state,target,viaTab=false){
+  if(!Number.isInteger(target)||target<0||target>3)return{ok:false,reason:'Unknown workflow step.'};
+  if(target===0)return{ok:true};
+  if(!state.profile?.locked)return{ok:false,reason:'Lock an approved reference voice before continuing.'};
+  if(target>=2&&!(typeof state.script==='string'&&state.script.trim()&&Array.isArray(state.chunks)&&state.chunks.length))return{ok:false,reason:'Enter or import a script, then tap Prepare sections before continuing.'};
+  if(target===3&&!viaTab&&!(state.chunks||[]).every(c=>c.status==='done'&&c.audio))return{ok:false,reason:'Finish every production section before opening the completed output.'};
+  return{ok:true};
+}
+function go(target,options={}){
+  const next=Number(target),gate=navigationGate(S,next,!!options.viaTab);
+  if(!gate.ok){
+    const labels=['Voice','Script','Produce','Output'];
+    monitorEnd('Navigation · Step blocked',gate.reason,gate.reason,'warn');
+    const statusId=S.active===0?'voiceStatus':S.active===1?'scriptStatus':S.active===2?'produceStatus':'outputStatus';
+    msg(statusId,gate.reason,'warn');
+    return false;
+  }
+  S.active=next;
+  document.querySelectorAll('.screen').forEach((screen,index)=>{
+    const active=index===next;
+    screen.classList.toggle('active',active);
+    screen.setAttribute('aria-hidden',active?'false':'true');
+    if(active)screen.scrollTop=0;
+  });
+  document.querySelectorAll('.tab').forEach((tab,index)=>{
+    const active=index===next;
+    tab.classList.toggle('active',active);
+    tab.classList.toggle('done',index<next);
+    if(active)tab.setAttribute('aria-current','step');else tab.removeAttribute('aria-current');
+  });
+  if(next===0){
+    guide(S.profile?.locked?'Voice · Complete':'Voice · Import reference',S.profile?.locked?'Tap Next to enter or import your script.':'Choose an audio file, prepare it, approve it and lock the voice.',S.profile?.locked?'Voice profile locked and ready for production.':'Waiting for a reference voice.',S.profile?.locked?'ok':'');
+  }else if(next===1){
+    const ready=!!(S.script.trim()&&S.chunks.length);
+    guide(ready?'Script · Sections ready':'Script · Enter script',ready?'Tap Next to check production readiness.':'Import or enter text, then tap Prepare sections.',ready?'Prepared '+S.chunks.length+' section(s).':'Script text and reviewed sections are required.','');
+  }else if(next===2){
+    checkEngine();
+  }else{
+    renderOutput();
+    const complete=!!(S.chunks.length&&S.chunks.every(c=>c.status==='done'&&c.audio));
+    guide(complete?'Output · Ready':'Output · Waiting for production',complete?'Preview or export the completed production.':'Production audio is not complete. Backup and restore remain available here.',complete?'All production sections are present.':'The local TTS engine or production sections may still be unavailable.',complete?'ok':'warn');
+  }
+  save();
+  return true;
+}
+document.querySelectorAll('.tab').forEach(tab=>{tab.onclick=()=>go(Number(tab.dataset.go),{viaTab:true})});
+document.querySelectorAll('[data-back]').forEach(button=>{button.onclick=()=>go(Math.max(0,S.active-1),{viaTab:true})});
+
 function identifyMediaFile(file){const name=(file?.name||'').toLowerCase(),type=(file?.type||'').toLowerCase();const ext=(name.match(/\.([a-z0-9]+)$/)||[])[1]||'';const videos={mov:'QuickTime MOV',mp4:'MP4',m4v:'M4V'};const audios={wav:'WAV',wave:'WAV',m4a:'M4A',mp3:'MP3',aac:'AAC',ogg:'OGG',opus:'Opus',webm:'WebM',flac:'FLAC'};if(videos[ext])return{kind:'video',container:videos[ext],detectedBy:'file extension'};if(type.startsWith('video/'))return{kind:'video',container:type.includes('quicktime')?'QuickTime MOV':type.includes('webm')?'WebM video':'video',detectedBy:'browser MIME type'};if(audios[ext])return{kind:'audio',container:audios[ext],detectedBy:'file extension'};if(type.startsWith('audio/'))return{kind:'audio',container:type.includes('mpeg')?'MP3':type.includes('mp4')?'M4A':type.includes('ogg')?'OGG':type.includes('wav')?'WAV':type.includes('webm')?'WebM':'browser audio',detectedBy:'browser MIME type'};throw Error('Unrecognized media type. Choose WAV, M4A, MP3, AAC, OGG, Opus, WebM, FLAC, MOV, MP4 or M4V.')}
 
 function save(){if(!storageAllowed||!db)return;try{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({...S,voiceBuffer:null},'active');tx.onerror=()=>{const reason=tx.error?.message||'IndexedDB write failed';msg('voiceStatus','Local save failed: '+reason+'. Export a project backup before leaving.','bad');monitorEnd('Storage · Save failed','Export a project backup and check available device storage.',reason,'bad')};tx.onabort=tx.onerror;$('voiceState').title='Saved locally'}catch(e){msg('voiceStatus','Local save failed: '+e.message,'bad')}}
