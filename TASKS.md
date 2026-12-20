@@ -71,7 +71,7 @@ Known gap from Phase 1:
 
 ---
 
-### Phase 2 — Kokoro TTS Engine (next)
+### Phase 2 — Local neural TTS engine (DONE)
 
 #### P2-T1: Research engine — DONE
 - Switched from Kokoro (auth-gated on HuggingFace) to @diffusionstudio/vits-web v1.0.3
@@ -82,9 +82,9 @@ Known gap from Phase 1:
 
 #### P2-T2/T3: engine/tts-engine.js rebuilt — DONE
 - Loads ONNX Runtime Web from CDN on first use
-- Downloads 63 MB voice model, caches in Cache Storage API
+- Downloads 63 MB voice model and caches it through the vits-web package
 - synthesize() returns Float32 PCM → converted to WAV Blob
-- Falls back to Web Speech API + MediaRecorder if VITS fails
+- Never substitutes Web Speech API for production generation
 - Status: [x]
 
 #### P2-T4: Model download UI — DONE
@@ -97,6 +97,12 @@ Known gap from Phase 1:
 - tts-engine.js syntax: PASS
 - 10/10 feature presence checks: PASS
 - Status: [x]
+
+#### P2 live-browser verification — DONE
+- Repaired the adapter to use the package's `download()` and `predict()` exports.
+- Live Chromium test downloaded and cached the 63 MB model; status reached ready.
+- Live synthesis returned a 97,324-byte WAV Blob in 15.8 seconds.
+- This phase provides a local non-cloning neural voice, not reference-conditioned cloning.
 
 ---
 

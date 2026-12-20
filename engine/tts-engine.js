@@ -16,8 +16,7 @@ const ORT_JS    = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.
 const MODEL_URL = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/hfc_female/medium/en_US-hfc_female-medium.onnx';
 const MODEL_KEY = 'voice-studio-vits-model-v1';
 
-let _vits = null;          // vits-web module
-let _voice = null;         // loaded voice instance
+let _vits = null;          // @diffusionstudio/vits-web module
 let _modelReady = false;
 let _loadError = '';
 let _loadProgress = 0;     // 0-100
@@ -40,9 +39,9 @@ export function getStatus() {
     message: 'Neural TTS ready. ~63 MB voice model loaded and cached.'
   };
   if (_loadError) return {
-    ready: SPEECH_FALLBACK && !!RECORD_MIME,
-    engine: _loadError.includes('fallback') ? 'Web Speech API (fallback)' : 'VITS loading failed',
-    phase: _loadError.includes('fallback') ? 'fallback' : 'error',
+    ready: false,
+    engine: 'VITS loading failed',
+    phase: 'error',
     message: _loadError
   };
   if (_loadProgress > 0) return {
@@ -102,40 +101,29 @@ export async function loadModel(onProgress) {
   _loadProgress = 1;
 
   try {
-    // 1. Load ONNX Runtime Web
-    if (!window.ort) {
-      await new Promise((res, rej) => {
-        const s = document.createElement('script');
-        s.src = ORT_JS;
-        s.onload = res;
-        s.onerror = () => rej(new Error('Failed to load ONNX Runtime Web from CDN.'));
-        document.head.appendChild(s);
-      });
-    }
-
-    // 2. Load vits-web module
+    // 1. Load the ESM package
     _vits = await import(VITS_JS).catch(e => { throw new Error('vits-web load failed: ' + e.message); });
 
-    // 3. Download voice model (with cache)
+    // 2. Download voice model (with package-managed OPFS cache)
     _onProgress?.(5, 'Downloading voice model (~63 MB, cached after first use)…');
-    const modelBuf = await fetchWithCache(MODEL_URL, 'Voice model');
+    const voiceId = 'en_US-hfc_female-medium';
+    if (typeof _vits.download !== 'function' || typeof _vits.predict !== 'function') {
+      throw new Error('vits-web download/predict exports not found.');
+    }
+    await _vits.download(voiceId, (progress) => {
+      if (progress?.total) {
+        _loadProgress = Math.max(5, Math.round(progress.loaded / progress.total * 95));
+        _onProgress?.(_loadProgress, 'Downloading voice model… ' + _loadProgress + '%');
+      }
+    });
 
-    // 4. Initialise voice
     _onProgress?.(95, 'Initialising voice…');
-    const VitsVoice = _vits.Voice || _vits.default?.Voice;
-    if (!VitsVoice) throw new Error('vits-web Voice class not found.');
-    _voice = await VitsVoice.fromBuffer(new Uint8Array(modelBuf));
-
     _modelReady = true;
     _loadProgress = 100;
     _onProgress?.(100, 'Voice model ready.');
   } catch (e) {
     _loadError = e.message;
     _loadProgress = 0;
-    // Try Web Speech fallback
-    if (SPEECH_FALLBACK && RECORD_MIME) {
-      _loadError = 'VITS unavailable (' + e.message + '). Using Web Speech API fallback — audio capture works on desktop Chrome/Edge.';
-    }
     throw e;
   }
 }
@@ -144,32 +132,23 @@ export async function loadModel(onProgress) {
 export async function generate({ text, settings = {} }) {
   if (!text?.trim()) throw new Error('No text provided.');
 
-  // --- VITS path ---
-  if (_modelReady && _voice) {
-    try {
-      const speed = Number.isFinite(settings.rate) ? settings.rate : 1.0;
-      // vits-web synthesize returns Float32Array PCM or a Blob depending on version
-      const result = await _voice.synthesize(text.trim(), { speed });
-      if (result instanceof Blob) return result;
-      if (result instanceof Float32Array || ArrayBuffer.isView(result)) {
-        return pcmToWav(result, 22050);
-      }
-      if (result?.audio) {
-        if (result.audio instanceof Blob) return result.audio;
-        return pcmToWav(result.audio, result.sampleRate || 22050);
-      }
-      throw new Error('Unexpected synthesize() return type.');
-    } catch (e) {
-      if (!SPEECH_FALLBACK) throw e;
-      // fall through to Web Speech fallback
-    }
+  if (!_modelReady || !_vits) {
+    throw new Error('VITS voice model is not loaded. Download the voice model first.');
   }
 
-  // --- Web Speech API fallback ---
-  if (!SPEECH_FALLBACK) throw new Error('No TTS engine available. Load the voice model first.');
-  if (!RECORD_MIME) throw new Error('MediaRecorder not supported. Try Chrome or Firefox.');
-
-  return speechFallback(text.trim(), settings);
+  const result = await _vits.predict({
+    voiceId: 'en_US-hfc_female-medium',
+    text: text.trim()
+  });
+  if (result instanceof Blob) return result;
+  if (result instanceof Float32Array || ArrayBuffer.isView(result)) {
+    return pcmToWav(result, 22050);
+  }
+  if (result?.audio) {
+    if (result.audio instanceof Blob) return result.audio;
+    return pcmToWav(result.audio, result.sampleRate || 22050);
+  }
+  throw new Error('Unexpected synthesize() return type.');
 }
 
 function speechFallback(text, settings) {

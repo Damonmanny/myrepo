@@ -253,3 +253,26 @@ The current index.html assigned click handlers that called go(1), go(2) and go(3
 
 ### Remaining functional blockers
 This navigation repair does not install the missing speech-generation or export dependencies. The current engine/tts-engine.js is deliberately a diagnostic adapter with ready: false; it confirms that no reference-conditioned TTS model/runtime/weights are integrated. The repository also has no engine/opus-encoder.js. Therefore actual speech generation and OGG/Opus export remain blocked and must not be reported as working. Voice import/prepare/lock and Script preparation can be exercised separately; physical iPhone Safari media decoding and storage behaviour still require device testing.
+
+## 2026-12-19 follow-up: local VITS browser verification
+
+### Result
+- The TTS adapter was repaired to use the `download()` and `predict()` API exported by `@diffusionstudio/vits-web` v1.0.3.
+- A live Chromium browser downloaded and cached the 63 MB `en_US-hfc_female-medium` model.
+- The adapter reached `ready: true` and generated a real WAV Blob of 97,324 bytes for a short test sentence.
+- Generation completed in approximately 15.8 seconds after model load.
+
+### Remaining limitation
+- This result verifies local neural synthesis, not reference-conditioned voice cloning.
+- VITS does not use the locked reference profile.
+- Pocket Voice remains the reference-cloning candidate and is not integrated or iPhone-verified.
+- Genuineness and browser support of OGG/Opus export still require physical-device verification.
+
+## 2026-12-19 follow-up: refresh persistence privacy
+
+The app no longer automatically restores the last saved project on every reload. Reloading always shows the storage-choice dialog:
+
+- “Save on this device” opens IndexedDB and explicitly restores the saved project.
+- “Session only” skips IndexedDB and starts an empty in-memory session.
+
+This prevents a refresh from silently retaining or reopening the previous voice/profile/script. The browser-previous project remains in IndexedDB only until the user explicitly chooses on-device restore or starts a new project.
